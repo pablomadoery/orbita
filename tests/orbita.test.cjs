@@ -84,6 +84,7 @@ test('Exportar e importar conserva el audio y los ajustes, y detecta truncamient
     slow: false,
     spin: 16,
     skyLevel: 85,
+    starDensity: 0,
     travel: false,
     universe: true,
   };

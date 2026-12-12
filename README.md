@@ -12,6 +12,8 @@ Visualizador de música electrónica en 3D con un planeta por pista. Escuchá la
 
 Los destellos aparecen por grupos al ritmo del bajo y los agudos. Los acentos de percusión disparan estrellas fugaces celestes y violetas. Los golpes graves más marcados generan meteoritos ámbar con fragmentos. Cuando vuelve el bajo tras una pausa, puede aparecer una lluvia breve.
 
+En **Ajustes → Cantidad de estrellas** podés cambiar la densidad del fondo. El valor inicial es 35 %. Al llevarlo a cero quedan las fugaces y los meteoritos.
+
 En **Ajustes → Cielo musical** regulá el brillo entre 0 y 150 %. El valor 0 desactiva los efectos. Si tu dispositivo pide reducir el movimiento, los universos nuevos empiezan con el cielo musical apagado. Cada universo exportado conserva el ajuste. Las estelas siguen el tiempo de la pista al pausar, adelantar o retroceder.
 
 ## Ejecutar en tu equipo

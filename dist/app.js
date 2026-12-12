@@ -807,6 +807,13 @@ let stars = Array.from({ length: 7900 }, () => [
   Math.random(),
 ]);
 let skyEvents = [];
+const starDensity = el('starDensity');
+function setDensity(value) {
+  starDensity.value = value;
+  el('densityValue').textContent = starDensity.value + '%';
+}
+starDensity.oninput = () => setDensity(starDensity.value);
+setDensity(starDensity.defaultValue);
 const skyLevel = el('skyLevel');
 const defaultSky = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 100;
 function setSky(value) {
@@ -821,7 +828,10 @@ function background(t) {
   const pulse = intensity && skyPulse(t, bpm, phase, bands, flux);
   const slow = el('slow').checked;
   const clock = pulse ? pulse.beat * (slow ? 0.5 : 1) : 0;
-  for (let s of stars) {
+  // Keep the same positions when changing the number of visible stars.
+  const count = Math.round(stars.length * starDensity.value / 100);
+  for (let i = 0; i < count; i++) {
+    const s = stars[i];
     let v = view(s);
     if (v[2] < 0.5) continue;
     let [x, y, z] = project(v);
@@ -834,8 +844,8 @@ function background(t) {
       const shimmer = (0.5 + 0.5 * Math.cos(TAU * cycle)) ** 6;
       const accent = s[3] > 0.64 ? pulse.high : pulse.kick;
       light = Math.min(1, intensity * shimmer * (0.48 * pulse.mid + 1.45 * accent));
-      if (s[3] > 0.76 && light > 0.045)
-        starFlare(x, y, (3 + 7 * light) * Math.min(1.4, r + 0.5),
+      if (s[3] > 0.84 && light > 0.09)
+        starFlare(x, y, (2.5 + 5.5 * light) * Math.min(1.4, r + 0.5),
           s[1] > 0 ? '#73dcff' : '#c2a4ff', light);
       r *= 1 + light * 1.45;
     }
@@ -1312,6 +1322,7 @@ function remember() {
     slow: el('slow').checked,
     spin: +el('spin').value,
     skyLevel: +skyLevel.value,
+    starDensity: +starDensity.value,
     universe,
     travel: traveling,
   };
@@ -1338,6 +1349,7 @@ function chosen(w, play = false, prepared = null) {
   el('slow').checked = s.slow;
   el('spin').value = s.spin ?? 32;
   setSky(s.skyLevel ?? defaultSky);
+  setDensity(s.starDensity ?? starDensity.defaultValue);
   visible = [...s.bands];
   document.querySelectorAll('.band').forEach((b, i) => {
     b.classList.toggle('off', !visible[i]);
