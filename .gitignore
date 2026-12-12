@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+node_modules/
+.env
+.env.*
+*.orbita
+*.wav
+*.zip
+.openai/
+.vscode/
+.idea/

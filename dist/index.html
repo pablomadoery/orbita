@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>Órbita · Visualizador musical</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #03050d url(space.webp) center/cover;
+      color: #f7faff;
+      font:
+        16px system-ui,
+        sans-serif;
+      overflow: hidden;
+      height: 100dvh;
+      --mint: #68f6e0;
+    }
+    canvas {
+      display: block;
+    }
+    #sky {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    header,
+    footer,
+    main,
+    aside,
+    #exit {
+      position: absolute;
+    }
+    header,
+    footer,
+    .row,
+    button,
+    .band {
+      display: flex;
+      align-items: center;
+    }
+    header,
+    footer {
+      left: 4%;
+      right: 4%;
+      justify-content: space-between;
+    }
+    header {
+      top: 4.6%;
+      gap: 12px;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: 5px;
+      font-weight: 650;
+      margin-right: auto;
+    }
+    button {
+      background: none;
+      border: 0;
+      color: inherit;
+      font: inherit;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      gap: 10px;
+      transition: 0.2s;
+    }
+    button:hover {
+      color: var(--mint);
+      transform: scale(1.045);
+    }
+    svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    header button,
+    #exit {
+      background: #101524bb;
+      border: 1px solid #ffffff26;
+      border-radius: 50%;
+      height: 44px;
+      width: 44px;
+    }
+    #upload {
+      width: auto;
+      border-radius: 25px;
+      padding: 0 20px;
+      font-size: 14px;
+      font-weight: 550;
+    }
+    #logo {
+      width: 43px;
+      height: 43px;
+      color: var(--mint);
+    }
+    main {
+      left: 5%;
+      top: 45%;
+      transform: translateY(-50%);
+      max-width: 29vw;
+      text-shadow: 0 2px 10px black;
+    }
+    small {
+      font: 600 12px monospace;
+      color: var(--mint);
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 {
+      font-size: clamp(40px, 5vw, 84px);
+      line-height: 1.1;
+      letter-spacing: -0.05em;
+      margin: 15px 0 14px;
+      font-weight: 550;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    #meta {
+      color: #cad1df;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 16px;
+    }
+    #genre {
+      max-width: 15vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #meta i {
+      width: 4px;
+      height: 4px;
+      background: #7d889f;
+      border-radius: 50%;
+    }
+    #bands {
+      margin-top: 46px;
+      display: grid;
+      gap: 11px;
+    }
+    .band {
+      font-size: 14px;
+      justify-content: start;
+      gap: 14px;
+      height: 30px;
+      width: 165px;
+      color: #e1e5ef;
+    }
+    .band:before {
+      content: '';
+      background: var(--c);
+      box-shadow: 0 0 13px var(--c);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .band canvas {
+      margin-left: auto;
+      width: 60px;
+      height: 25px;
+    }
+    .off {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+    footer {
+      bottom: 5%;
+      padding: 21px 2.4%;
+      border-radius: 25px;
+      gap: 2.1vw;
+      background: linear-gradient(115deg, #161d30ce, #0b0e1ace);
+      border: 1px solid #d6e4ff25;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 14px 50px #0004;
+    }
+    .row {
+      gap: 1.4vw;
+    }
+    footer button {
+      width: 30px;
+      height: 40px;
+    }
+    #play {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--mint);
+      color: #061416;
+      box-shadow: 0 0 23px #52ffdf24;
+    }
+    #play svg {
+      width: 24px;
+      height: 24px;
+    }
+    #timeline {
+      flex: 1;
+      min-width: 0;
+    }
+    time {
+      font: 13px monospace;
+      color: #b6bfd1;
+    }
+    #wave {
+      width: 0;
+      flex: 1;
+      height: 52px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    input {
+      accent-color: var(--mint);
+      max-width: 100%;
+      cursor: pointer;
+    }
+    #volume {
+      width: 7vw;
+      height: 4px;
+    }
+    .on {
+      color: var(--mint);
+    }
+    aside {
+      top: calc(5% + 51px);
+      right: 4%;
+      background: #0c1222fa;
+      border: 1px solid #ffffff26;
+      border-radius: 20px;
+      padding: 23px;
+      width: min(330px, 92vw);
+      box-shadow: 0 10px 40px black;
+      font-size: 14px;
+      max-height: 75vh;
+      overflow: auto;
+    }
+    aside .row {
+      justify-content: space-between;
+    }
+    aside label {
+      display: block;
+      margin-top: 20px;
+    }
+    aside input[type='range'] {
+      width: 100%;
+      display: block;
+      margin: 12px 0;
+    }
+    aside p {
+      line-height: 1.55;
+      color: #bcc6d9;
+    }
+    aside button {
+      color: var(--mint);
+      font-size: 14px;
+    }
+    #bpm {
+      background: #1d273c;
+      color: white;
+      border: 0;
+      padding: 8px;
+      border-radius: 6px;
+      width: 77px;
+      font: inherit;
+    }
+    #exit {
+      right: 4%;
+      top: 5%;
+      opacity: 0.6;
+    }
+    body:not(.focus) #exit,
+    .focus header,
+    .focus main,
+    .focus footer,
+    .focus aside,
+    [hidden] {
+      display: none !important;
+    }
+    #notice {
+      position: absolute;
+      top: 16%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #182035;
+      border-radius: 14px;
+      padding: 12px 20px;
+      text-align: center;
+    }
+    @media (max-width: 760px) and (orientation: portrait) {
+      header {
+        top: 3%;
+        gap: 7px;
+      }
+      #logo {
+        width: 32px;
+      }
+      strong {
+        font-size: 16px;
+        letter-spacing: 3px;
+      }
+      header button {
+        width: 37px;
+        height: 37px;
+      }
+      #upload {
+        font-size: 13px;
+        padding: 0 12px;
+        gap: 6px;
+      }
+      main {
+        top: 12%;
+        left: 0;
+        width: 100%;
+        max-width: none;
+        text-align: center;
+        transform: none;
+        padding: 0 5%;
+      }
+      small,
+      #meta {
+        justify-content: center;
+      }
+      h1 {
+        font-size: clamp(26px, 4.5dvh, 40px);
+        margin: 5px 0;
+        -webkit-line-clamp: 1;
+      }
+      #meta {
+        font-size: 14px;
+      }
+      #genre {
+        max-width: 46vw;
+      }
+      #bands {
+        position: fixed;
+        bottom: calc(20dvh + 4px);
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        gap: 6vw;
+        margin: 0;
+      }
+      .band {
+        width: auto;
+        gap: 8px;
+      }
+      .band canvas {
+        display: none;
+      }
+      footer {
+        bottom: 3%;
+        padding: 8px 5%;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 3px;
+        border-radius: 22px;
+      }
+      #timeline {
+        grid-row: 1;
+        grid-column: 1/4;
+        gap: 12px;
+      }
+      #wave {
+        height: 6dvh;
+      }
+      #transport {
+        grid-row: 2;
+        grid-column: 2;
+        gap: 6vw;
+      }
+      #play {
+        width: clamp(38px, 6.7dvh, 55px);
+        height: clamp(38px, 6.7dvh, 55px);
+      }
+      #volume {
+        display: none;
+      }
+      #sound {
+        justify-self: end;
+      }
+      #notice {
+        top: 30%;
+      }
+    }
+    @media (max-height: 550px) {
+      footer {
+        padding: 6px 2%;
+        bottom: 2%;
+      }
+      #play {
+        width: 42px;
+        height: 42px;
+      }
+      header {
+        top: 2%;
+      }
+      #bands {
+        margin-top: 12px;
+        gap: 0;
+      }
+      h1 {
+        margin: 4px 0;
+        font-size: 32px;
+      }
+      main {
+        top: 48%;
+      }
+      .band {
+        height: 25px;
+      }
+    }</style
+  ><link rel="stylesheet" href="3d.css?v=9" /><link rel="stylesheet" href="studio.css?v=9" />
+  <canvas id="sky"></canvas>
+  <header>
+    <button id="collection" aria-label="Universos" title="Universos">
+      <svg id="logo" viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="14" />
+        <ellipse cx="22" cy="22" rx="23" ry="7" transform="rotate(-35 22 22)" />
+        <circle cx="35" cy="10" r="3" fill="currentColor" /></svg
+      ><span><strong>ÓRBITA</strong><span id="collectionName">Universos</span></span
+      ><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+    <button id="browse" title="Biblioteca libre" aria-label="Biblioteca libre">
+      <svg viewBox="0 0 24 24"><path d="M4 4v16M9 4v16M14 5l6 14" /></svg><span>Biblioteca</span></button
+    ><button id="create" title="Crear música" aria-label="Crear música">
+      <svg viewBox="0 0 24 24"><path d="M3 10v4m5-9v14m5-16v18m5-14v10m4-7v4" /></svg
+      ><span>Crear</span></button
+    ><button id="upload" title="Cargar audio"><span>Cargar audio</span></button
+    ><button id="settings" title="Ajustes"></button><button id="expand" title="Vista inmersiva"></button>
+  </header>
+  <input id="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" multiple hidden />
+  <nav id="modes">
+    <button id="universe">Universo</button><button id="single">Órbita</button
+    ><button id="trip" title="Viaje automático" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8zM11 13 21 3" /></svg>Viaje
+    </button>
+  </nav>
+  <section id="camera">
+    <button id="rotate" title="Girar cámara"></button><button id="pan" title="Desplazar cámara"></button
+    ><i></i> <button id="minus" title="Alejar"></button><button id="plus" title="Acercar"></button>
+    <button id="home" title="Reencuadrar"></button><i></i
+    ><button id="guide" title="Cómo explorar">?</button>
+  </section>
+  <article hidden>
+    <button id="dismiss" aria-label="Cerrar">✕</button><b>Explorá en 3D</b>
+    <p>
+      Activá Viaje para recorrer el espacio al ritmo de la música. Pausá para detener la cámara o
+      arrastrá para tomar el control.
+    </p>
+    <p>Tocá un planeta para escucharlo. Volvé a tocarlo para verlo de cerca.</p>
+    <p>
+      Arrastrá para girar. Usá dos dedos para desplazar o hacer zoom. Con mouse, usá el botón derecho
+      para desplazar y la rueda para acercarte.
+    </p>
+    <p>
+      Con el teclado, usá W y S para avanzar y retroceder, A y D para ir hacia los lados y Q y E para
+      subir y bajar. R restablece la vista.
+    </p>
+    <p>
+      En cada planeta, los graves definen el tamaño y los acentos dibujan anillos y lunas. Las tres
+      órbitas de color muestran el audio que está sonando.
+    </p>
+  </article>
+  <main>
+    <small
+      ><svg viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" /></svg
+      ><span id="source">PISTA DEMO</span></small
+    >
+    <h1 id="name">Eclipse</h1>
+    <div id="meta"><span id="genre">Melodic House</span><i></i><button id="tempo">124 BPM</button></div>
+    <div id="bands"></div>
+  </main>
+  <footer>
+    <div class="row" id="transport">
+      <button id="prev" title="Pista anterior"></button><button id="play" title="Reproducir"></button
+      ><button id="next" title="Pista siguiente"></button>
+    </div>
+    <div class="row" id="timeline">
+      <time id="now">0:00</time
+      ><canvas id="wave" role="slider" aria-label="Posición" tabindex="0"></canvas
+      ><time id="end">1:02</time>
+    </div>
+    <button id="repeat" class="on" title="Repetir pista" aria-pressed="true"></button>
+    <div class="row" id="sound">
+      <button id="mute" title="Silenciar"></button
+      ><input aria-label="Volumen" id="volume" type="range" min="0" max="1" step=".01" value=".72" />
+    </div>
+  </footer>
+  <aside hidden>
+    <div class="row"><b>Órbitas y sonido</b><button id="close" title="Cerrar">✕</button></div>
+    <p>
+      Graves, medios y agudos completan una vuelta cada 1, 2 y 4 beats. Tocá cada banda para ocultarla.
+    </p>
+    <div class="row">
+      <label style="margin: 0" for="bpm">Tempo visual</label
+      ><input type="number" id="bpm" min="40" max="240" step=".1" value="124" /><button id="auto">
+        Restaurar
+      </button>
+    </div>
+    <label
+      >Altura de los picos<input type="range" id="peaks" min="0" max="2" step=".05" value="1" /></label
+    ><label>Inclinación<input type="range" id="tilt" min="-45" max="45" value="-16" /></label
+    ><label
+      >Rotación del planeta<select id="spin">
+        <option value="8">1 vuelta cada 8 beats</option>
+        <option value="16">1 vuelta cada 16 beats</option>
+        <option selected value="32">1 vuelta cada 32 beats</option>
+        <option value="64">1 vuelta cada 64 beats</option>
+        <option value="0">Sin rotación</option>
+      </select></label
+    ><label><input id="slow" type="checkbox" /> Movimiento a mitad de velocidad</label>
+  </aside>
+  <button id="exit" title="Salir de vista inmersiva"></button>
+  <div id="notice" role="status" hidden></div>
+  <dialog id="localView">
+    <div class="line">
+      <small>ÓRBITA 3D</small><button id="leaveLocal" aria-label="Cerrar">✕</button>
+    </div>
+    <h2>Visualizar una canción</h2>
+    <p>
+      Elegí el planeta y cargá la grabación que querés visualizar. El audio se analiza en tu dispositivo.
+    </p>
+    <label for="planetChoice">Planeta</label>
+    <select id="planetChoice">
+      <option value="local">Crear con mi archivo</option>
+    </select>
+    <p id="localHelp">Usá un archivo MP3, WAV, FLAC o M4A compatible.</p>
+    <button id="pickLocal">Elegir archivo de audio</button>
+    <input id="localInput" hidden type="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" />
+    <p id="localStatus" role="status"></p>
+  </dialog>
+  <dialog id="studio">
+    <div class="studioHead">
+      <div class="tabs">
+        <button id="browseTab">Biblioteca</button><button id="createTab">Crear música</button>
+      </div>
+      <button id="studioClose" aria-label="Cerrar estudio">✕</button>
+    </div>
+    <div id="browsePane">
+      <h2>Música libre</h2>
+      <p>Seis pistas completas · Dos universos · Sin suscripción</p>
+      <div id="albums"></div>
+      <p class="foot">
+        Cada autor permite descargar, compartir y adaptar su música con atribución. Audio completo
+        recodificado a MP3 de 160 kbps para ÓRBITA. Conservá los créditos al compartir.
+      </p>
+      <div class="line">
+        <a id="credits" href="creditos.txt" download>Descargar créditos</a
+        ><a href="https://creativecommons.org/licenses/by/4.0/deed.es" target="_blank" rel="noopener"
+          >Licencia CC BY 4.0 ↗</a
+        >
+      </div>
+    </div>
+    <form id="makePane" hidden>
+      <h2>Estudio orbital</h2>
+      <p>Componé una pista instrumental y convertí el sonido en órbitas.</p>
+      <div id="genres">
+        <button type="button">Techno</button><button type="button">Progressive house</button
+        ><button type="button">Melodic techno</button>
+      </div>
+      <div id="params">
+        <label>Nombre<input id="songName" maxlength="48" value="Vector 01" required /></label>
+        <label
+          >Semilla
+          <div class="row">
+            <input id="seed" type="number" value="137" min="1" max="999999" required /><button
+              type="button"
+              id="dice"
+              title="Nueva semilla"
+              aria-label="Nueva semilla"
+            >
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <path d="M8 8h.2M16 8h.2M12 12h.2M8 16h.2M16 16h.2" stroke-width="3" />
+              </svg>
+            </button></div
+        ></label>
+        <label>Tonalidad<select id="keynote"></select></label>
+        <label
+          >Duración<select id="bars">
+            <option value="16">16 compases</option>
+            <option value="32" selected>32 compases</option>
+            <option value="64">64 compases</option>
+            <option value="96">96 compases</option>
+          </select></label
+        >
+      </div>
+      <div id="knobs"></div>
+      <div class="sequence">
+        <span>Intro</span><span>Desarrollo</span><span>Pausa</span><span>Drop</span><span>Final</span>
+      </div>
+      <p id="lengthInfo"></p>
+      <button id="renderMusic" class="bright">Generar y escuchar</button>
+      <progress id="renderProgress" max="100" value="0" hidden></progress>
+      <p class="foot" id="studioMessage" role="status">
+        La misma semilla y los mismos ajustes producen la misma pista. Se guarda en Mis creaciones
+        durante esta sesión.
+      </p>
+    </form>
+    <div id="myTracks" hidden>
+      <h3>Mis creaciones</h3>
+      <div id="madeList"></div>
+      <p class="foot">Descargá tus WAV o exportá el universo antes de cerrar la app.</p>
+    </div>
+  </dialog>
+  <dialog id="shelf" aria-labelledby="shelfTitle">
+    <div class="line">
+      <h2 id="shelfTitle">Universos</h2>
+      <button id="done" aria-label="Cerrar universos">✕</button>
+    </div>
+    <div id="choices"></div>
+    <div class="actions">
+      <button id="newWorld">＋ Crear con audio</button><button id="importWorld">Importar .orbita</button>
+    </div>
+    <div class="line">
+      <label for="worldName">Universo actual</label
+      ><a id="artist" target="_blank" rel="noopener noreferrer">Ver en Apple Music</a>
+    </div>
+    <input id="worldName" maxlength="80" autocomplete="off" />
+    <button id="shelfUpload" style="color: var(--mint); margin-top: 14px">
+      ＋ Agregar audio al universo
+    </button>
+    <p id="explain"></p>
+    <div id="songs"></div>
+    <p id="status" role="status"></p>
+    <button id="exportWorld">Exportar universo</button>
+    <p>
+      La exportación incluye tus audios locales y ajustes. Guardá el archivo antes de cerrar la app para
+      conservar los cambios.
+    </p>
+  </dialog>
+  <input id="incoming" type="file" accept=".orbita,application/octet-stream" hidden />
+  <input id="createAudio" multiple type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden />
+  <input id="replaceAudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden />
+  <script src="archive.js?v=10"></script>
+  <script src="rotation.js"></script>
+  <script src="app.js?v=10"></script>
+  <script src="composer.js"></script>
+  <script src="studio.js?v=2"></script>
+</html>
