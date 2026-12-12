@@ -1555,7 +1555,8 @@ el('replaceAudio').onchange = async (e) => {
 size();
 mode(true);
 load(0, false);
-requestAnimationFrame(frame);
+// Wait for studio and Live to finish wiring the audio and visual state.
+document.addEventListener('DOMContentLoaded', () => requestAnimationFrame(frame), { once: true });
 const localView = el('localView'),
   choice = el('planetChoice');
 const planetSlugs = library.slice(3).map((t, j) => {
