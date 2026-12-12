@@ -514,7 +514,11 @@
       </button>
     </div>
     <label
-      >Altura de los picos<input type="range" id="peaks" min="0" max="2" step=".05" value="1" /></label
+      >Cielo musical <output id="skyValue" style="float:right;color:#7cf4dc"></output>
+      <input type="range" id="skyLevel" min="0" max="150" step="5" value="100" aria-label="Intensidad del cielo musical" />
+    </label>
+    <p style="font-size:13px;margin:0">Los agudos encienden estrellas fugaces y el bajo lanza meteoritos. Bajá a cero para apagar los efectos.</p>
+    <label>Altura de los picos<input type="range" id="peaks" min="0" max="2" step=".05" value="1" /></label
     ><label>Inclinación<input type="range" id="tilt" min="-45" max="45" value="-16" /></label
     ><label
       >Rotación del planeta<select id="spin">
@@ -648,9 +652,10 @@
   <input id="incoming" type="file" accept=".orbita,application/octet-stream" hidden />
   <input id="createAudio" multiple type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden />
   <input id="replaceAudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden />
-  <script src="archive.js?v=10"></script>
+  <script src="archive.js?v=11"></script>
+  <script src="celestial.js"></script>
   <script src="rotation.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
   <script src="composer.js"></script>
   <script src="studio.js?v=2"></script>
 </html>

@@ -8,6 +8,12 @@ Visualizador de música electrónica en 3D con un planeta por pista. Escuchá la
 2. Abrí **Ajustes → Rotación del planeta**. La superficie acelera en cada beat y completa una vuelta cada 32 pulsos. Podés elegir 8, 16, 32, 64 o desactivarla. Si el tempo detectado no coincide con tu pista, ajustá el BPM visual.
 3. Explorá el universo con arrastre y zoom. Exportá un archivo `.orbita` para conservar la selección y los ajustes. Los audios locales y generados se incluyen en el archivo. Compartilo solo si tenés permiso para distribuirlos.
 
+## Cielo musical
+
+Los destellos aparecen por grupos al ritmo del bajo y los agudos. Los acentos de percusión disparan estrellas fugaces celestes y violetas. Los golpes graves más marcados generan meteoritos ámbar con fragmentos. Cuando vuelve el bajo tras una pausa, puede aparecer una lluvia breve.
+
+En **Ajustes → Cielo musical** regulá el brillo entre 0 y 150 %. El valor 0 desactiva los efectos. Si tu dispositivo pide reducir el movimiento, los universos nuevos empiezan con el cielo musical apagado. Cada universo exportado conserva el ajuste. Las estelas siguen el tiempo de la pista al pausar, adelantar o retroceder.
+
 ## Ejecutar en tu equipo
 
 Desde la raíz del proyecto, con Python 3 instalado, ejecutá

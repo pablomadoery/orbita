@@ -13,7 +13,7 @@ const context = vm.createContext({
   TextDecoder,
   setTimeout,
 });
-for (const f of ['archive.js', 'composer.js', 'rotation.js'])
+for (const f of ['archive.js', 'composer.js', 'rotation.js', 'celestial.js'])
   vm.runInContext(read(f), context);
 
 test('Cargan los scripts y los recursos desde una subcarpeta', () => {
@@ -83,6 +83,7 @@ test('Exportar e importar conserva el audio y los ajustes, y detecta truncamient
     loop: true,
     slow: false,
     spin: 16,
+    skyLevel: 85,
     travel: false,
     universe: true,
   };
@@ -112,4 +113,27 @@ test('El giro sigue el tempo, acentúa el beat y admite media velocidad', () => 
   const a = t => angle(t, 120, 0, 32);
   assert.ok(a(0.05) - a(0) > a(0.3) - a(0.25));
   assert.equal(angle(8, 120, 0, 0), 0);
+});
+
+test('Cielo musical: silencio, agudos, graves y lluvia durante un drop', () => {
+  const channels = () => [0, 1, 2].map(() => new Float32Array(3200));
+  const bands = channels(), flux = channels();
+  const score = drops => context.scoreSky(bands, flux, 120, drops);
+  assert.equal(score([]).length, 0);
+  flux[2][80] = 0.9;
+  bands[0][250] = flux[0][250] = 1;
+  const events = score([]);
+  assert.equal(events.length, 2);
+  assert.equal(events[0].time, 0.4);
+  assert.equal(events[0].rock, false);
+  assert.equal(events[1].time, 1.25);
+  assert.equal(events[1].rock, true);
+  const burst = score([10]).filter(e => e.burst);
+  assert.equal(burst.length, 4);
+  assert.equal(burst[0].time, 10);
+  assert.equal(burst[3].time, 10.75);
+  assert.deepEqual(score([10]), score([10]));
+  assert.ok(context.skyPulse(0.4, 120, 0, bands, flux).high > 0.8);
+  assert.equal(context.skyPulse(0.8, 120, 0, bands, flux).high, 0);
+  assert.equal(context.skyPulse(16, 120, 0, bands, flux).kick, 0);
 });

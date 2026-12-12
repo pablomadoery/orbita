@@ -53,6 +53,7 @@ async function unpackWorld(blob, library) {
       range(s.index, 0, w.items.length - 1) &&
       range(s.tilt, -45, 45) &&
       (s.spin === undefined || [0, 8, 16, 32, 64].includes(s.spin)) &&
+      (s.skyLevel === undefined || range(s.skyLevel, 0, 150)) &&
       range(s.peaks, 0, 2) &&
       Array.isArray(s.bands) &&
       s.bands.length === 3 &&

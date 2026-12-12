@@ -166,6 +166,7 @@ function setAnalysis(b, f, w, p) {
 function setTempo(v) {
   bpm = v;
   drops = findDrops(bands[0], v, wave.length / 200);
+  skyEvents = bands.length ? scoreSky(bands, flux, v, drops) : [];
   el('tempo').textContent = v + ' BPM';
   el('bpm').value = v;
 }
@@ -805,17 +806,44 @@ let stars = Array.from({ length: 7900 }, () => [
   (Math.random() - 0.5) * 180,
   Math.random(),
 ]);
-function background() {
+let skyEvents = [];
+const skyLevel = el('skyLevel');
+const defaultSky = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 100;
+function setSky(value) {
+  skyLevel.value = value;
+  el('skyValue').textContent = +value ? value + '%' : 'Apagado';
+}
+skyLevel.oninput = () => setSky(skyLevel.value);
+setSky(defaultSky);
+
+function background(t) {
+  const intensity = buf ? +skyLevel.value / 100 : 0;
+  const pulse = intensity && skyPulse(t, bpm, phase, bands, flux);
+  const slow = el('slow').checked;
+  const clock = pulse ? pulse.beat * (slow ? 0.5 : 1) : 0;
   for (let s of stars) {
     let v = view(s);
     if (v[2] < 0.5) continue;
     let [x, y, z] = project(v);
     if (x < 0 || x > W || y < 0 || y > H) continue;
     let r = clamp((F / z) * 0.022, 0.34, 2.1) * (0.75 + s[3]);
-    g.globalAlpha = 0.29 + 0.68 * s[3];
+    let light = 0;
+    if (pulse) {
+      // Independent groups catch alternating beats and off-beat percussion.
+      const cycle = clock / 4 + s[0];
+      const shimmer = (0.5 + 0.5 * Math.cos(TAU * cycle)) ** 6;
+      const accent = s[3] > 0.64 ? pulse.high : pulse.kick;
+      light = Math.min(1, intensity * shimmer * (0.48 * pulse.mid + 1.45 * accent));
+      if (s[3] > 0.76 && light > 0.045)
+        starFlare(x, y, (3 + 7 * light) * Math.min(1.4, r + 0.5),
+          s[1] > 0 ? '#73dcff' : '#c2a4ff', light);
+      r *= 1 + light * 1.45;
+    }
+    g.globalAlpha = Math.min(1, 0.29 + 0.68 * s[3] + light * 0.62);
     disc(x, y, r, '#d7e8ff');
   }
   g.globalAlpha = 1;
+  if (pulse) drawSkyTrails(skyEvents, t, pulse, intensity, slow);
 }
 function drawWorld(obj, t, ms) {
   let { j, v, x, y, r, o } = obj,
@@ -1155,7 +1183,7 @@ function frame(ms) {
   }
   g.setTransform(D, 0, 0, D, 0, 0);
   g.clearRect(0, 0, W, H);
-  background();
+  background(t);
   hits = [];
   let scene = (sceneNow = []);
   positions.forEach((p, j) => {
@@ -1283,6 +1311,7 @@ function remember() {
     loop,
     slow: el('slow').checked,
     spin: +el('spin').value,
+    skyLevel: +skyLevel.value,
     universe,
     travel: traveling,
   };
@@ -1308,6 +1337,7 @@ function chosen(w, play = false, prepared = null) {
   el('peaks').value = s.peaks;
   el('slow').checked = s.slow;
   el('spin').value = s.spin ?? 32;
+  setSky(s.skyLevel ?? defaultSky);
   visible = [...s.bands];
   document.querySelectorAll('.band').forEach((b, i) => {
     b.classList.toggle('off', !visible[i]);
