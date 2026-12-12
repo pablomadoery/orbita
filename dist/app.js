@@ -1,3 +1,4 @@
+let live = null, quiet = [];
 const $ = (s) => document.querySelector(s),
   el = (id) => $('#' + id),
   TAU = 2 * Math.PI;
@@ -75,7 +76,7 @@ function notify(t, persist = false) {
   el('notice').hidden = !t;
   if (!persist) noticeTimer = setTimeout(() => (el('notice').hidden = true), 4000);
 }
-function analyze(buffer, known, background = false) {
+function analyze(buffer, known, background = false, keepBands = false) {
   let bands,
     flux,
     wave,
@@ -120,7 +121,10 @@ function analyze(buffer, known, background = false) {
     return out;
   });
   phase = 0;
-  if (background) return signature(bands, flux, estimate());
+  if (background) {
+    const speed = known || estimate();
+    return { ...signature(bands, flux, speed), phase, ...(keepBands ? {bands,flux} : {}) };
+  }
   let speed = known || estimate();
   setAnalysis(bands, flux, wave, phase);
   return speed;
@@ -161,6 +165,7 @@ function setAnalysis(b, f, w, p) {
   bands = b;
   flux = f;
   wave = w;
+  quiet = quietPassages(w);
   phase = p;
 }
 function setTempo(v) {
@@ -169,11 +174,13 @@ function setTempo(v) {
   skyEvents = bands.length ? scoreSky(bands, flux, v, drops) : [];
   el('tempo').textContent = v + ' BPM';
   el('bpm').value = v;
+  live?.tempo();
 }
 function time() {
   return playing ? (ctx.currentTime - start) % buf.duration : pos;
 }
 function stop() {
+  live?.stop();
   if (node) {
     pos = time();
     node.onended = null;
@@ -192,17 +199,21 @@ function run() {
   stop();
   node = ctx.createBufferSource();
   node.buffer = buf;
-  node.loop = loop;
-  node.connect(gain);
+  node.loop = live?.continuous() || loop;
+  node.connect(live?.busA || gain);
   start = ctx.currentTime - pos;
   node.start(0, pos);
   playing = true;
-  node.onended = () => {
-    playing = false;
-    node = null;
-    pos = 0;
-    change(1);
-  };
+  node.onended = onEnd;
+  live?.start();
+}
+function onEnd() {
+  if (live?.nextPhrase()) return;
+  live?.stop();
+  playing = false;
+  node = null;
+  pos = 0;
+  change(1);
 }
 async function load(i, autoplay, prepared = null) {
   let id = ++token;
@@ -214,6 +225,7 @@ async function load(i, autoplay, prepared = null) {
   requested = autoplay;
   state();
   index = i;
+  live?.load();
   selectWorld(i);
   let [title, genre, known, file] = tracks[i];
   el('name').textContent = title;
@@ -247,7 +259,7 @@ async function load(i, autoplay, prepared = null) {
     let decoded = prepared || (await ctx.decodeAudioData(raw));
     if (id !== token) return;
     detected = analyze(decoded, known);
-    if (file) profiles[i] = signature(bands, flux, detected);
+    profiles[i] = file ? musicalDNA(decoded, signature(bands, flux, detected), tracks[i][6]) : presets[tracks[i][4]];
     setTempo(tracks[i][5] || detected);
     buf = decoded;
     el('end').textContent = clock(buf.duration);
@@ -278,7 +290,7 @@ el('next').onclick = () => change(1);
 el('prev').onclick = () => change(-1);
 el('repeat').onclick = (e) => {
   loop = !loop;
-  if (node) node.loop = loop;
+  if (node && !live?.continuous()) node.loop = loop;
   el('repeat').classList.toggle('on', loop);
   el('repeat').setAttribute('aria-pressed', loop);
 };
@@ -362,7 +374,7 @@ window.onkeydown = (e) => {
     focusMode(false);
     return;
   }
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target?.closest?.('input,select,textarea,dialog,#livePanel') || e.target.tagName === 'INPUT') return;
   if (e.code === 'Space') {
     e.preventDefault();
     toggle();
@@ -440,7 +452,7 @@ async function catalog(begin, end, list = tracks, out = profiles) {
     try {
       let file = list[j][3];
       let audio = await ctx.decodeAudioData(await file.arrayBuffer());
-      if (file === list[j][3]) out[j] = analyze(audio, 0, true);
+      if (file === list[j][3]) out[j] = musicalDNA(audio,analyze(audio,list[j][2],true),list[j][6]);
     } catch {}
   }
 }
@@ -680,7 +692,7 @@ sky.onpointerup = (e) => {
   } else if (document.body.classList.contains('focus')) toggle();
 };
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target?.closest?.('input,select,textarea,dialog,#livePanel') || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
   let key = e.key.toLowerCase();
   if (key === 'r') {
     manual();
@@ -715,15 +727,17 @@ cloud.onload = () => {
 cloud.src = 'clouds.png';
 function traits(j) {
   let { stamp: s, energy: e, accents: a, bpm: b } = profiles[j] || presets[j % 3];
-  let hue = current.theme
+  const dna = profiles[j];
+  let hue = dna?.hue ?? (current.theme
     ? [[], [281, 13, 39], [153, 191, 97]][current.theme][j % 3] + (s % 12)
-    : (204 - (b - 124) * 11.5 + ((s % 31) - 15) + 3600) % 360;
+    : (204 - (b - 124) * 11.5 + ((s % 31) - 15) + 3600) % 360);
   return {
     s,
     hue,
     color: 'hsl(' + hue + ' 96% 72%)',
-    r: clamp(0.31 + e[0] * 1.92, 0.69, 1.24),
-    moons: clamp(Math.round((a[2] - 0.023) * 395), 0, 4),
+    duration: dna?.duration,
+    r: dna?.keyName ? 0.74 + 0.46 * dna.energyLevel : clamp(0.31 + e[0] * 1.92, 0.69, 1.24),
+    moons: dna?.keyName ? Math.round(dna.complexity * 4) : clamp(Math.round((a[2] - 0.023) * 395), 0, 4),
     rings: clamp(Math.round((a[1] - 0.024) * 440), 0, 5),
     b,
   };
@@ -733,6 +747,7 @@ function sphere(j, o, r, ms, angle) {
     ms - changed < 130
       ? Math.min(traveling ? 256 : 160, Math.ceil(r * 2))
       : clamp(Math.ceil((r * 2 * D) / 32) * 32, 96, 720);
+  n = Math.max(4,n);
   if (playing && +el('spin').value) n = Math.min(n, universe ? 192 : 320);
   let key = [o.s, o.hue, n, yaw, pitch, angle].join(),
     entry = cache.get(j);
@@ -859,7 +874,7 @@ function drawWorld(obj, t, ms) {
   let { j, v, x, y, r, o } = obj,
     active = index === j;
   let pulse = active && playing ? Math.exp(-7 * (((t * bpm) / 60 - phase + 1) % 1)) : 0;
-  let scale = o.r * (universe ? 0.95 : 1),
+  let scale = r*v[2]/F,
     rot = ((+el('tilt').value + (j % 2 ? 32 : 0)) * Math.PI) / 180;
   let paths = [],
     lights = [];
@@ -895,7 +910,8 @@ function drawWorld(obj, t, ms) {
         if (!i) head = dr;
         if (f > 0.98) dr += head * (1 - (1 - f) * 50);
       }
-      let d = (rad + dr) * scale,
+      const gravity = active && k >= 0 ? 0.065 * vitality * spectrum.kick * (1 + cos(a*2)) : 0;
+      let d = (rad + dr - gravity) * scale,
         pt = add3(add3(v, U, d * cos(a)), V, d * sin(a));
       arr.push(pt[2] > 0.15 ? project(pt) : null);
     }
@@ -967,19 +983,23 @@ function drawWorld(obj, t, ms) {
     }
   }
   glow(x, y, r * 2.2, o.color, 0.28 + pulse * 0.16);
+  if (active) { aura(x,y,r,o,t); belt(x,y,r,o,t,false,rot); }
   layer(false);
   let radius = r * (1 + 0.018 * pulse);
-  const spinTempo = active ? bpm : tracks[j][5] || o.b;
+  const spinTempo = active ? bpm : tracks[j]?.[5] || o.b;
   const angle = planetAngle(t, spinTempo, active ? phase : 0, +el('spin').value, el('slow').checked);
-  let surface = sphere(j, o, r, ms, angle);
+  const drift = active && sceneFx ? sceneFx.eclipse * vitality * 0.45 : 0;
+  let surface = sphere(j, o, r, ms, angle-drift);
   g.save();
   g.beginPath();
   g.arc(x, y, radius * (1 - 1.7 / surface.width), 0, TAU);
   g.clip();
   g.drawImage(surface, x - radius, y - radius, 2 * radius, 2 * radius);
+  if (active) weather(x,y,radius,o,t,angle-drift);
   g.restore();
+  if (active) belt(x,y,r,o,t,true,rot);
   layer(true);
-  if (universe && !traveling && !document.body.classList.contains('focus')) {
+  if (universe && !traveling && !live?.mixing() && !live?.recording() && !document.body.classList.contains('focus')) {
     let label = y + r * 1.83 + 14;
     if (
       sceneNow.some(
@@ -1011,7 +1031,7 @@ function drawWorld(obj, t, ms) {
     );
     g.shadowBlur = 0;
     hits.push({ j, x, y, label, r: Math.max(24, r * 1.54), w: width });
-  } else if (universe) hits.push({ j, x, y, r: Math.max(24, r * 1.54), w: 0 });
+  } else if (universe && !live?.mixing()) hits.push({ j, x, y, r: Math.max(24, r * 1.54), w: 0 });
 }
 let sceneNow = [],
   painted = 0;
@@ -1068,7 +1088,7 @@ function manual() {
 }
 el('trip').onclick = () => autopilot(!traveling);
 function flight(t, ms) {
-  let beat = (t * bpm) / 60,
+  let beat = (t * bpm) / 60 * 16 / +el("cut").value,
     cycle = Math.floor(beat / 64),
     u = beat % 64;
   let center = positions[index],
@@ -1153,6 +1173,7 @@ function flight(t, ms) {
       lens = mix(lens, near * 1.08, weight);
     }
   }
+  [eye,aim,lens] = director(t,center,r,rot,near,eye,aim,lens);
   if (flightFrom) {
     let k = ease((ms - flightStart) / 1450);
     eye = blend(flightFrom.eye, eye, k);
@@ -1177,25 +1198,29 @@ function frame(ms) {
   let dt = Math.min(0.08, (ms - prev) / 1000);
   prev = ms;
   if (activeKeys.size) fly(dt);
-  let t = time();
+  const transportTime = time();
+  const t = live?.sceneTime(transportTime) ?? transportTime;
+  live?.before(transportTime,dt);
   if (traveling && buf) flight(t, ms);
   if (ms - stamp > 50) {
-    timeline(t);
+    timeline(transportTime);
     stamp = ms;
     meters.forEach((m, k) => {
       m.clearRect(0, 0, 120, 50);
       m.fillStyle = colors[k];
       for (let i = 0; i < 15; i++) {
-        let h = 3 + 42 * (bands[k]?.[Math.floor(t * 200) + i * 3] || 0);
+        let h = 3 + 42 * (bands[k]?.[Math.floor(transportTime * 200) + i * 3] || 0);
         m.fillRect(i * 8, 25 - h / 2, 4, h);
       }
     });
   }
   g.setTransform(D, 0, 0, D, 0, 0);
   g.clearRect(0, 0, W, H);
+  if(live) nebula(t);
   background(t);
   hits = [];
   let scene = (sceneNow = []);
+  if (live?.mixing()) { live.drawMix(t); live.paint(t); return; }
   positions.forEach((p, j) => {
     if (!universe && index !== j) return;
     let v = view(p);
@@ -1204,9 +1229,12 @@ function frame(ms) {
       o = traits(j),
       r = (F / z) * o.r * (universe ? 0.95 : 1);
     if (x < -4 * r || x > W + 4 * r || y < -4 * r || y > H + 4 * r) return;
+    if (j===index && vitality) r*=1-0.94*(1-sceneFx.fade)*vitality;
+    if(r < 0.6) return;
     scene.push({ j, x, y, v, r, o });
   });
   scene.sort((a, b) => b.v[2] - a.v[2]).forEach((o) => drawWorld(o, t, ms));
+  live?.paint(t);
 }
 addEventListener('resize', size);
 new MutationObserver(() => {
@@ -1291,6 +1319,10 @@ const presets = [
     bpm: 120,
   },
 ];
+presets.forEach((preset,i)=>{
+  Object.assign(preset,libraryDNA[i]);
+  preset.complexity=clamp((preset.accents.reduce((s,v)=>s+v,0)-0.045)*8,0,1);
+});
 const library = [
   ...tracks.map((t, i) => [...t, null, i]),
   ...['Purple Noise', 'Gravity', 'Space Diver', 'Concorde', 'Bloom At Night', 'Look at You'].map(
@@ -1323,6 +1355,7 @@ function remember() {
     spin: +el('spin').value,
     skyLevel: +skyLevel.value,
     starDensity: +starDensity.value,
+    performance: live?.snapshot(),
     universe,
     travel: traveling,
   };
@@ -1350,6 +1383,7 @@ function chosen(w, play = false, prepared = null) {
   el('spin').value = s.spin ?? 32;
   setSky(s.skyLevel ?? defaultSky);
   setDensity(s.starDensity ?? starDensity.defaultValue);
+  live?.restore(s.performance);
   visible = [...s.bands];
   document.querySelectorAll('.band').forEach((b, i) => {
     b.classList.toggle('off', !visible[i]);
@@ -1509,7 +1543,7 @@ el('replaceAudio').onchange = async (e) => {
     let t = localTrack(f);
     if (w.theme) t[0] = tracks[i][0];
     tracks[i] = t;
-    profiles[i] = analyze(decoded, 0, true);
+    profiles[i] = musicalDNA(decoded,analyze(decoded,0,true));
     cache.delete(i);
     shelf.close();
     load(i, true);

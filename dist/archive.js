@@ -61,6 +61,18 @@ async function unpackWorld(blob, library) {
       s.bands.every((x) => typeof x === 'boolean') &&
       ['loop', 'slow', 'universe', 'travel'].every((k) => typeof s[k] === 'boolean'),
   );
+  const liveSettings=s.performance;
+  if (liveSettings !== undefined) {
+    const v=liveSettings;
+    const point=a=>Array.isArray(a)&&a.length===3&&a.every(n=>range(n,-1e6,1e6));
+    check(v && range(v.life,0,100) && [0,1,2,3].includes(v.film) &&
+      [0,1,2,3,4].includes(v.route) && [8,16,32].includes(v.cut) &&
+      range(v.volume,0,100) && typeof v.enabled==='boolean' &&
+      Array.isArray(v.pattern)&&v.pattern.length===3&&v.pattern.every(row=>
+        Array.isArray(row)&&row.length===16&&row.every(n=>typeof n==='boolean')) &&
+      Array.isArray(v.shots)&&v.shots.length<=16&&v.shots.every(p=>
+        p && point(p.eye)&&point(p.aim)&&range(p.f,0.01,1e6)));
+  }
   let tracks = w.items.map((t) => {
     check(
       t &&

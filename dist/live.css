@@ -1,0 +1,39 @@
+#camera #liveOpen {width:auto;padding:0 13px;color:var(--mint);font-weight:650;font-size:13px;gap:5px;background:#18403f;border-radius:20px}
+#livePanel {position:fixed;top:12%;right:3%;z-index:8;display:flex;flex-direction:column;width:min(370px,94vw);max-height:83dvh;background:linear-gradient(155deg,#101c30fa,#070b17fa);border:1px solid #b6dafe35;box-shadow:0 16px 56px #0007;border-radius:22px;font-size:14px;overflow:hidden;backdrop-filter:blur(20px)}
+#livePanel[hidden],.focus #livePanel {display:none}
+.liveHead,#liveTabs,#parts,.liveGrid{display:flex;align-items:center;gap:8px}
+.liveHead{padding:14px 16px 10px}
+.liveHead b {letter-spacing:3px;margin-right:auto}
+.liveHead em{color:var(--mint);font-size:11px;letter-spacing:1px}
+#livePanel button,#livePanel select,#livePanel input[type=text],#stopClip,#getClip{padding:10px;border-radius:11px;background:#172337;color:#eef7ff;border:1px solid #92b7d62b;font:inherit;min-height:38px}
+#livePanel button:hover{transform:none;background:#263e54}
+#livePanel button:disabled{opacity:.45}
+#liveTabs{gap:2px;padding:0 10px 10px;border-bottom:1px solid #ffffff18}
+#liveTabs button {font-size:13px;flex:1;background:none;border:none;padding:6px}
+#liveTabs button[aria-pressed=true],#livePanel #livePlay {background:#17413f;color:var(--mint)}
+.liveBody{padding:18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#livePanel small {color:var(--mint);letter-spacing:2px}
+#livePanel h3{font-size:21px;margin:5px 0 12px;overflow-wrap:anywhere}
+#livePanel p,#dnaRead {color:#bccbe0;font-size:13px;line-height:1.55;margin:10px 0 14px;overflow-wrap:anywhere}
+#livePanel label{display:block;margin:0 0 14px}
+#livePanel input,#livePanel select{accent-color:var(--mint)}
+#livePanel input:not([type=checkbox]),#livePanel select{display:block;width:100%;margin-top:8px}
+#livePanel output{float:right;color:var(--mint)}
+.liveGrid>* {flex:1;min-width:0}
+.liveGrid{margin-bottom:12px}
+#livePanel .primary,#getClip {background:var(--mint);color:#031c21;font-weight:650;width:100%;text-align:center}
+#livePanel canvas {width:100%;touch-action:manipulation;cursor:pointer;background:#060a15;border-radius:14px}
+#parts{justify-content:space-around;color:#ae93ff;margin:10px 0 18px}
+#parts span:first-child,#livePanel a:not(#getClip){color:var(--mint)}
+#parts span:last-child{color:#ffb463}
+#atlasItems button{width:100%;margin-top:6px;justify-content:space-between;text-align:left;overflow-wrap:anywhere}
+#stopClip{position:fixed;z-index:12;top:3%;left:50%;transform:translateX(-50%);color:#ffadb4;background:#391927}
+#getClip{display:block}
+@media(max-width:760px) and (orientation:portrait){
+ #livePanel{top:auto;bottom:1.5%;max-height:64dvh;right:50%;transform:translateX(50%)}
+ #camera button{width:31px}
+ #camera i{margin:0}
+ #liveTabs button{font-size:12px;padding:4px}
+ #livePanel canvas{max-width:270px;margin:auto}
+}
+@media(max-height:550px) and (orientation:landscape){#livePanel{top:2%;max-height:96dvh}#camera #liveOpen{padding:3px;font-size:11px;height:24px}}

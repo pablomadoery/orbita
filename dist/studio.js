@@ -89,7 +89,7 @@ function startAt(w, i, all) {
     el('repeat').setAttribute('aria-pressed', loop);
     load(i, true);
   } else {
-    w.settings = s;
+    w.settings = { ...w.settings, index: i, loop: !all, universe: all, travel: false, bands: w.settings?.bands || s.bands, tilt: w.settings?.tilt ?? s.tilt, peaks: w.settings?.peaks ?? 1, slow: w.settings?.slow ?? false };
     chosen(w, true);
   }
 }

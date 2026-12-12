@@ -13,7 +13,7 @@ const context = vm.createContext({
   TextDecoder,
   setTimeout,
 });
-for (const f of ['archive.js', 'composer.js', 'rotation.js', 'celestial.js'])
+for (const f of ['archive.js', 'composer.js', 'rotation.js', 'celestial.js','music.js'])
   vm.runInContext(read(f), context);
 
 test('Cargan los scripts y los recursos desde una subcarpeta', () => {
@@ -84,6 +84,7 @@ test('Exportar e importar conserva el audio y los ajustes, y detecta truncamient
     slow: false,
     spin: 16,
     skyLevel: 85,
+    performance: {life:65,film:1,route:4,cut:8,volume:50,enabled:true,pattern:Array.from({length:3},()=>Array(16).fill(false)),shots:[{eye:[0,1,4],aim:[0,0,0],f:500}]},
     starDensity: 0,
     travel: false,
     universe: true,
@@ -137,4 +138,59 @@ test('Cielo musical: silencio, agudos, graves y lluvia durante un drop', () => {
   assert.ok(context.skyPulse(0.4, 120, 0, bands, flux).high > 0.8);
   assert.equal(context.skyPulse(0.8, 120, 0, bands, flux).high, 0);
   assert.equal(context.skyPulse(16, 120, 0, bands, flux).kick, 0);
+});
+
+test('El ADN es reproducible y distingue energía y tonalidad generada',()=>{
+  const audio=amp=>({duration:1,sampleRate:8000,getChannelData:()=>Float32Array.from({length:8000},(_,i)=>amp*Math.sin(2*Math.PI*440*i/8000))});
+  const profile={accents:[0.01,0.03,0.03],stamp:55};
+  const one=context.musicalDNA(audio(0.2),profile);
+  assert.deepEqual(one,context.musicalDNA(audio(0.2),profile));
+  assert.ok(one.energyLevel < context.musicalDNA(audio(0.6),profile).energyLevel);
+  assert.equal(context.musicalDNA(audio(0.2),profile,{key:4}).keyName,'La menor');
+  assert.equal(context.musicalDNA(audio(0),profile).keyName,'Sin tono');
+});
+test('La mezcla conserva potencia y sincroniza la pista B',()=>{
+  for(const x of [0,0.25,0.5,0.75,1]){
+    const m=context.mixRates(120,150,x,true);
+    assert.ok(Math.abs(m.a**2+m.b**2-1)<1e-10);
+    assert.equal(m.rate,0.8);
+  }
+  assert.equal(context.mixRates(120,150,0,false).rate,1);
+  assert.ok(Math.abs(context.phaseOffset(10,0.8,0,0,150,200)-8)<1e-6);
+  assert.ok(context.phaseOffset(0,1,0.5,0,120,60)>59);
+});
+test('El patrón orbital ocupa un compás y cambia al editar pasos',()=>{
+  const pattern=Array.from({length:3},()=>Array(16).fill(false));
+  const render=()=>context.orbitalBar(pattern,120,8000);
+  assert.equal(render().length,16000);
+  assert.ok(render().every(v=>v===0));
+  pattern[0][0]=true;
+  const beat=render();
+  assert.ok(beat.some(v=>v>0.1));
+  pattern[2][12]=true;
+  assert.ok(render().some((v,i)=>v!==beat[i]));
+});
+test('Los eventos de cámara y planeta siguen el tiempo de audio',()=>{
+  const scene=t=>context.skyScene(t,60,120,[20],{mid:0.4,kick:0.1,high:0.1});
+  assert.equal(scene(0).fade,0);
+  assert.equal(scene(18).eclipse,1);
+  assert.equal(scene(20).blast,1);
+  assert.equal(scene(24).blast,0);
+  assert.ok(scene(59).ending);
+  assert.equal(scene(60).fade,0);
+});
+test('Todos los scripts clásicos conviven y no hay identificadores duplicados',()=>{
+  const html=read('index.html');
+  const ids=Array.from(html.matchAll(/ id="([^"]+)"/g),m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size);
+  new vm.Script(Array.from(html.matchAll(/<script src="([^"?]+)/g),m=>read(m[1])).join('\n'));
+});
+test('El silencio congela la escena sin confundir pausas cortas entre golpes',()=>{
+  const audio=new Float32Array(200).fill(0.4);
+  audio.fill(0,0,49);
+  audio.fill(0,60,150);
+  const hold=context.quietPassages(audio);
+  assert.equal(hold[30],0);
+  assert.equal(hold[133],61);
+  assert.equal(hold[150],0);
 });

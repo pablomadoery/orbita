@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
-  /><title>Órbita · Visualizador musical</title>
+  /><title>Órbita 2.0 · Visualizador musical</title>
   <style>
     * {
       box-sizing: border-box;
@@ -455,7 +455,7 @@
     <button id="rotate" title="Girar cámara"></button><button id="pan" title="Desplazar cámara"></button
     ><i></i> <button id="minus" title="Alejar"></button><button id="plus" title="Acercar"></button>
     <button id="home" title="Reencuadrar"></button><i></i
-    ><button id="guide" title="Cómo explorar">?</button>
+    ><button id="liveOpen" title="Órbita Live" aria-controls="livePanel">Live</button><button id="guide" title="Cómo explorar">?</button>
   </section>
   <article hidden>
     <button id="dismiss" aria-label="Cerrar">✕</button><b>Explorá en 3D</b>
@@ -655,10 +655,74 @@
   <input id="incoming" type="file" accept=".orbita,application/octet-stream" hidden />
   <input id="createAudio" multiple type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden />
   <input id="replaceAudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" hidden />
-  <script src="archive.js?v=12"></script>
+  <link rel="stylesheet" href="live.css?v=20" />
+  <div id="livePanel" hidden role="region" aria-label="Órbita Live">
+    <div class="liveHead"><b>ÓRBITA <em>LIVE</em></b><button id="livePlay">Reproducir</button><button id="liveClose" aria-label="Cerrar Live">✕</button></div>
+    <div id="liveTabs">
+      <button data-page="cine">Cine</button><button data-page="decks">DJ</button><button data-page="seq">Ritmo</button><button data-page="atlas">Galaxias</button><button data-page="video">Video</button>
+    </div>
+    <div class="liveBody">
+      <div id="cine">
+        <small>ADN MUSICAL</small><h3 id="dnaName"></h3><div id="dnaRead"></div>
+        <label>Planeta vivo <output id="lifeRead">75 %</output><input id="life" type="range" value="75" min="0" max="100"></label>
+        <p>Auroras, tormentas, anillos y ondas expansivas. Llevá a cero para apagarlos.</p>
+        <div class="liveGrid"><label>Estilo<select id="film"><option>Relax</option><option selected>Cinematic</option><option>Festival</option><option>Extremo</option></select></label>
+        <label>Plano cada<select id="cut"><option value="8">8 beats</option><option value="16" selected>16 beats</option><option value="32">32 beats</option></select></label></div>
+        <label>Recorrido<select id="route"><option>Automático</option><option>Sobrevuelo</option><option>Seguir satélite</option><option>Cruzar anillos</option><option>Mis planos</option></select></label>
+        <button class="primary" id="filmGo">Iniciar viaje</button>
+        <p>Mové la cámara y guardá dos o más vistas para crear un recorrido en «Mis planos».</p>
+        <div class="liveGrid"><button id="saveShot">Guardar plano</button><button id="clearShot">Borrar planos</button></div>
+      </div>
+      <div id="decks" hidden>
+        <small>PISTA A · PRINCIPAL</small><h3 id="deckA"></h3>
+        <label>Pista B<select id="deckList"></select></label>
+        <div class="liveGrid"><button id="loadB">Cargar B</button><button id="fileB">Audio local</button></div>
+        <input hidden id="bFile" type="file" accept="audio/*">
+        <p id="bStatus" role="status">Elegí una segunda pista. La mezcla sigue al reproductor.</p>
+        <label><input type="checkbox" id="syncB" checked> Sincronizar BPM con A</label>
+        <p>La sincronización modifica también el tono de B.</p>
+        <label>Mezcla A ↔ B <output id="balance"></output><input id="cross" type="range" min="0" max="100" value="0" disabled></label>
+        <div class="liveGrid"><button id="fadeB">Fundir en 8 beats</button><button id="ejectB">Quitar B</button></div>
+        <label>Sesión generativa<select id="setGenre"><option>Techno</option><option>Progressive house</option><option>Melodic techno</option></select></label>
+        <p>Generá una sesión continua con variaciones nuevas cada 16 compases. Reemplaza la pista A y conserva el universo anterior.</p>
+        <button class="primary" id="endless">Iniciar sesión</button><p id="setInfo" role="status"></p>
+      </div>
+      <div id="seq" hidden>
+        <small>SECUENCIADOR ORBITAL</small><h3>Un compás · 16 pasos</h3>
+        <p>Tocá las órbitas para añadir o quitar notas. El pulso recorre los anillos en sentido horario.</p>
+        <canvas id="ringsPad" width="600" height="600" aria-label="Secuenciador de tres órbitas"></canvas>
+        <div id="parts"><span>Bombo</span><span>Bajo</span><span>Hi-hat</span></div>
+        <label>Volumen del patrón<input id="beatVolume" type="range" min="0" max="100" value="55"></label>
+        <div class="liveGrid"><button class="primary" id="seqGo">Activar patrón</button><button id="seqClear">Limpiar</button></div>
+      </div>
+      <div id="atlas" hidden>
+        <small>MAPA MUSICAL</small><h3 id="atlasName">Universo</h3>
+        <canvas id="mapPad" width="640" height="400" aria-label="Mapa de galaxias"></canvas>
+        <p id="atlasPath"></p><button id="atlasBack">← Volver</button><div id="atlasItems"></div>
+        <p>Los géneros agrupan artistas, sistemas y canciones. Para audios propios usá archivos con nombre «Artista - Álbum - Tema».</p>
+      </div>
+      <div id="video" hidden>
+        <small>EXPORTACIÓN LOCAL</small><h3>Videoclip</h3>
+        <div class="liveGrid"><label>Encuadre<select id="aspect"><option>16:9</option><option>9:16</option><option>1:1</option></select></label><label>Formato<select id="codec"></select></label></div>
+        <label>DJ o artista<input id="credit" type="text" maxlength="60" placeholder="Opcional"></label>
+        <label>Título<input id="caption" type="text" maxlength="80" placeholder="Nombre de la pista"></label>
+        <label><input type="checkbox" id="showTitle" checked> Mostrar títulos</label>
+        <p>Grabación en tiempo real de la escena y la mezcla, sin controles. Mantené la pestaña activa. La toma se centra en la escena.</p>
+        <button class="primary" id="recordGo">Grabar videoclip</button><p id="recInfo" role="status"></p>
+        <a id="getClip" hidden>Descargar videoclip ↓</a>
+        <p>Compartí solo música autorizada. Para la biblioteca libre incluí los <a href="creditos.txt" target="_blank" rel="noopener">créditos</a>.</p>
+      </div>
+    </div>
+  </div>
+  <button id="stopClip" hidden>● Detener</button>
+  <script src="library-dna.js?v=20"></script>
+  <script src="music.js?v=20"></script>
+  <script src="archive.js?v=20"></script>
   <script src="celestial.js"></script>
   <script src="rotation.js"></script>
-  <script src="app.js?v=12"></script>
+  <script src="cinema.js?v=20"></script>
+  <script src="app.js?v=20"></script>
   <script src="composer.js"></script>
-  <script src="studio.js?v=2"></script>
+  <script src="studio.js?v=20"></script>
+  <script src="live.js?v=20"></script>
 </html>
